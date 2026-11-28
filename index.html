@@ -785,9 +785,17 @@
             CLAN &amp; FRIENDS
           </button>
         </div>
-        <button id="btn-deploy" class="w-full sm:w-auto tactical-gold font-black text-sm sm:text-base px-9 py-2.5 rounded-xl shadow-xl tracking-wider uppercase cursor-pointer">
-          START · DEPLOY TO BATTLEGROUND
-        </button>
+        <div class="flex flex-col sm:flex-row gap-1.5 w-full sm:w-auto">
+          <button type="button" id="btn-quick-crime" class="bg-red-600 hover:bg-red-500 text-white font-black text-xs px-4 py-2.5 rounded-xl shadow-lg tracking-wider uppercase cursor-pointer">
+            🚔 PLAY CRIME CITY
+          </button>
+          <button type="button" id="btn-quick-race" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl shadow-lg tracking-wider uppercase cursor-pointer">
+            🏁 PLAY RACING
+          </button>
+          <button id="btn-deploy" class="w-full sm:w-auto tactical-gold font-black text-sm sm:text-base px-7 py-2.5 rounded-xl shadow-xl tracking-wider uppercase cursor-pointer">
+            START · CLASSIC ROYALE
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -4076,12 +4084,35 @@
     document.getElementById('lobby-room-code').textContent = `IND-${Math.floor(1000 + Math.random() * 8999)}`;
   });
 
+  const MODE_TITLES = {
+    classic: 'START · CLASSIC ROYALE',
+    tdm: 'START · TDM ARENA 4v4',
+    sniper: 'START · SNIPER ONLY',
+    rush: 'START · SURVIVAL RUSH',
+    zombie: 'START · ZOMBIE WAVE',
+    training: 'START · AIM TRAINING',
+    race: 'START · VEHICLE RACE',
+    crime: 'START · CRIME CITY GTA'
+  };
   document.querySelectorAll('.mode-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       matchMode = btn.dataset.mode;
       document.querySelectorAll('.mode-btn').forEach(b => { b.className = 'mode-btn bg-slate-800 text-slate-300 font-bold text-[11px] py-1.5 rounded-lg'; });
       btn.className = 'mode-btn bg-amber-500 text-slate-950 font-extrabold text-[11px] py-1.5 rounded-lg';
+      document.getElementById('btn-deploy').textContent = MODE_TITLES[matchMode] || 'START MATCH';
+      // Direct one-tap launch for Crime City & Vehicle Race so users enter immediately!
+      if (matchMode === 'crime' || matchMode === 'race') {
+        startMatch();
+      }
     });
+  });
+  document.getElementById('btn-quick-crime').addEventListener('click', () => {
+    matchMode = 'crime';
+    startMatch();
+  });
+  document.getElementById('btn-quick-race').addEventListener('click', () => {
+    matchMode = 'race';
+    startMatch();
   });
 
   const petDescs = {
