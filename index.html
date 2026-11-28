@@ -294,21 +294,10 @@
         </div>
       </div>
 
-      <!-- Top-Center: Compass + Voice Comms Subtitle -->
+      <!-- Top-Center: Compass (Desktop) -->
       <div class="hidden sm:flex flex-col items-center gap-1 max-w-xs">
         <div class="glass-panel rounded-full px-3.5 py-1 text-[11px] font-bold tracking-widest text-amber-300" id="hud-compass">N · 000°</div>
         <div id="hud-mode-tag" class="glass-panel rounded-full px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">ONLINE SQUAD · CLASSIC</div>
-        <div id="danger-zone-banner" class="hidden bg-red-600/90 border border-red-300 rounded-full px-3.5 py-0.5 text-[11px] font-black text-white tracking-wider animate-pulse shadow-lg">⚠ RED DANGER ZONE — BOMBING!</div>
-        <div id="boss-hp-wrap" class="hidden glass-panel border-rose-500/60 rounded-xl px-3 py-1 w-56 shadow-xl">
-          <div class="flex justify-between text-[9px] font-black text-rose-400"><span>☠ ARMORED TITAN BOSS</span><span id="boss-hp-txt">500 HP</span></div>
-          <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-0.5"><div id="boss-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-orange-400 transition-all duration-150" style="width:100%"></div></div>
-        </div>
-        <div id="wanted-hud" class="hidden glass-panel border-red-500/60 rounded-full px-3.5 py-1 flex items-center gap-2 text-xs font-black shadow-xl">
-          <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-          <span id="wanted-stars" class="text-amber-400 tracking-widest">★☆☆☆☆</span>
-          <span class="text-emerald-400 font-mono" id="crime-cash">₹5,000</span>
-        </div>
-        <div id="streak-banner" class="hidden bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 rounded-full px-4 py-1 text-xs font-black text-white tracking-widest shadow-2xl border border-amber-200/70">🔥 DOUBLE KILL!</div>
       </div>
 
       <!-- Top-Right: Minimap + Quick Controls -->
@@ -327,6 +316,24 @@
           <div class="absolute bottom-1 left-2 text-[9px] font-bold tracking-wider text-amber-300/90 drop-shadow">SURYAPUR</div>
         </div>
       </div>
+    </div>
+
+    <!-- Mobile & Desktop Visible Alerts: Wanted Stars, Race HUD, Danger Zone, Boss HP, Streaks -->
+    <div class="fixed top-14 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 z-25 pointer-events-none">
+      <div id="wanted-hud" class="hidden glass-panel border-red-500/70 rounded-full px-3.5 py-1 flex items-center gap-2 text-xs font-black shadow-xl">
+        <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+        <span id="wanted-stars" class="text-amber-400 tracking-widest">★★☆☆☆</span>
+        <span class="text-emerald-400 font-mono" id="crime-cash">₹5,000</span>
+      </div>
+      <div id="race-hud-banner" class="hidden glass-panel border-amber-400/70 rounded-full px-3.5 py-1 text-xs font-black text-amber-300 shadow-xl">
+        🏁 RACE CHECKPOINT <span id="race-cp-num">1/6</span>
+      </div>
+      <div id="danger-zone-banner" class="hidden bg-red-600/90 border border-red-300 rounded-full px-3 py-0.5 text-[10px] font-black text-white tracking-wider animate-pulse shadow-lg">⚠ RED DANGER ZONE!</div>
+      <div id="boss-hp-wrap" class="hidden glass-panel border-rose-500/60 rounded-xl px-3 py-1 w-48 shadow-xl">
+        <div class="flex justify-between text-[9px] font-black text-rose-400"><span>☠ TITAN BOSS</span><span id="boss-hp-txt">500 HP</span></div>
+        <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden mt-0.5"><div id="boss-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-orange-400" style="width:100%"></div></div>
+      </div>
+      <div id="streak-banner" class="hidden bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 rounded-full px-4 py-1 text-xs font-black text-white tracking-widest shadow-2xl">🔥 DOUBLE KILL!</div>
     </div>
 
     <!-- Squad Live Voice Chat & Kill Feed (Left-mid) -->
@@ -1551,7 +1558,7 @@
     updateWantedHUD();
 
     // 3 Real Chasing Police Interceptor SUVs with flashing Red/Blue Roof Lights!
-    [[-42, -8], [45, 8], [8, -48]].forEach(([px, pz], idx) => {
+    [[0, -18], [16, -8], [-18, -12]].forEach(([px, pz], idx) => {
       const g = new THREE.Group();
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: getRealTexture('police'), transparent: true, alphaTest: 0.12 }));
       sp.scale.set(5.6, 3.15, 1); sp.position.y = 1.55; g.add(sp);
@@ -2068,17 +2075,30 @@
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
 
-    // Photorealistic Full-Body Real Human Soldier Sprite (Zero Cartoon Boxes!)
-    const spriteMat = new THREE.SpriteMaterial({
-      map: getRealTexture(key),
-      transparent: true,
-      alphaTest: 0.12,
-      depthWrite: true
-    });
-    const sprite = new THREE.Sprite(spriteMat);
-    sprite.scale.set(1.52, 2.02, 1);
-    sprite.position.set(0, 1.0, 0);
-    bodyPivot.add(sprite);
+    // Photorealistic Full-Body Real Human Soldier: 3D 360°-Turnable Mesh for Player, Crisp Sprite for distant Bots
+    let sprite, spriteMat;
+    if (cfg.isPlayer) {
+      spriteMat = new THREE.MeshBasicMaterial({
+        map: getRealTexture(key),
+        transparent: true,
+        alphaTest: 0.14,
+        side: THREE.DoubleSide
+      });
+      sprite = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 2.02), spriteMat);
+      sprite.position.set(0, 1.0, 0);
+      bodyPivot.add(sprite);
+    } else {
+      spriteMat = new THREE.SpriteMaterial({
+        map: getRealTexture(key),
+        transparent: true,
+        alphaTest: 0.12,
+        depthWrite: true
+      });
+      sprite = new THREE.Sprite(spriteMat);
+      sprite.scale.set(1.52, 2.02, 1);
+      sprite.position.set(0, 1.0, 0);
+      bodyPivot.add(sprite);
+    }
 
     // Ground Contact Shadow under real boots
     const shadow = new THREE.Mesh(
@@ -2088,15 +2108,7 @@
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.04;
     root.add(shadow);
-    if (cfg.isPlayer) {
-      const aura = new THREE.Mesh(
-        new THREE.RingGeometry(0.55, 0.72, 24),
-        new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false })
-      );
-      aura.rotation.x = -Math.PI / 2; aura.position.y = 0.05;
-      root.add(aura);
-      root.userData.vipAura = aura;
-    }
+
 
     // Green Ally Tactical Diamond above squadmates
     if (cfg.isAlly) {
@@ -2288,7 +2300,7 @@
     mesh: null,
     petMesh: null, petPos: new THREE.Vector3(), petCooldown: 0, petActiveTimer: 0,
     pos: new THREE.Vector3(0, 95, 0), vel: new THREE.Vector3(),
-    yaw: 0, pitch: -0.1,
+    yaw: 0, charYaw: 0, pitch: -0.1,
     hp: 100, armor: 50, boost: 0, meds: 3, aids: 5, boosts: 3, grenades: 4, missiles: 3, smokes: 3, flares: 2, glooWalls: 5, lives: 2, prone: false,
     crouching: false, onGround: true,
     weaponIdx: 0, ammo: [], reserve: [],
@@ -2389,7 +2401,7 @@
     if (gamePhase === 'LOBBY' || gamePhase === 'PAUSED' || gamePhase === 'ENDED') return;
     sfx.init();
     for (const t of e.changedTouches) {
-      if (t.clientX > window.innerWidth * 0.35 && touchAimId === null) {
+      if (touchAimId === null) {
         touchAimId = t.identifier; touchAimX = t.clientX; touchAimY = t.clientY;
       }
     }
@@ -2943,11 +2955,13 @@
         bots[i].pos.set((i - 7) * 6.5, 0, -18 - (i % 3) * 14);
       }
     }
+    document.getElementById('race-hud-banner').classList.toggle('hidden', matchMode !== 'race');
     if (matchMode === 'race') {
-      raceCheckpoints = [[0, -65], [65, -65], [65, 65], [-65, 65], [-65, -65], [0, 0]];
+      raceCheckpoints = [[0, -28], [0, -75], [58, -55], [58, 55], [-58, 55], [0, 0]];
       raceIdx = 0;
       raceRing.position.set(raceCheckpoints[0][0], 3.5, raceCheckpoints[0][1]);
       raceRing.visible = true;
+      document.getElementById('race-cp-num').textContent = '1/6';
     } else {
       raceRing.visible = false;
     }
@@ -3142,8 +3156,21 @@
     if (matchMode === 'tdm') {
       // Instant Ground Spawn for TDM Arena!
       gamePhase = 'GROUND';
-      player.pos.set(0, 0, 38);
+      player.pos.set(0, 0, matchMode === 'crime' ? 18 : 38);
       player.mesh.visible = (cameraMode === 'TPP');
+      if (matchMode === 'race') {
+        const hyper = vehicles.find(v => v.id === 'hyper1') || vehicles[0];
+        if (hyper) {
+          hyper.pos.set(0, 0, 14); hyper.yaw = 0; hyper.speed = 0;
+          player.vehicle = hyper; player.pos.copy(hyper.pos); player.mesh.visible = false;
+          document.getElementById('vehicle-hud').classList.remove('hidden');
+          document.getElementById('veh-name').textContent = hyper.name;
+          document.getElementById('heli-alt-box').classList.add('hidden');
+        }
+        showToast('🏁 RACE STARTED! Drive through the Golden Ring ahead!', 2600);
+      } else if (matchMode === 'crime') {
+        showToast('🚔 CRIME CITY GTA! Police Cars & Chopper Chasing You!', 2800);
+      }
       document.getElementById('btn-plane-jump').classList.add('hidden'); document.getElementById('plane-cabin-overlay').classList.add('hidden');
       document.getElementById('crosshair').style.display = 'block';
       speakComms(op.name, 'enemy', op.gender === 'girl', true);
@@ -3385,7 +3412,23 @@
       player.pos.x += (fwdX * moveFwd + rightX * moveRight) * 18 * dt;
       player.pos.z += (fwdZ * moveFwd + rightZ * moveRight) * 18 * dt;
       player.pos.y -= 13.5 * dt;
-      player.mesh.position.copy(player.pos); player.mesh.rotation.y = player.yaw;
+      player.mesh.position.copy(player.pos);
+        if (len > 0.12) {
+          // Turn character 360° to face exact movement direction!
+          const moveWorldX = fwdX * moveFwd + rightX * moveRight;
+          const moveWorldZ = fwdZ * moveFwd + rightZ * moveRight;
+          const desiredYaw = Math.atan2(-moveWorldX, -moveWorldZ);
+          let diff = desiredYaw - player.charYaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          player.charYaw += diff * Math.min(1, dt * 12);
+        } else {
+          let diff = player.yaw - player.charYaw;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          player.charYaw += diff * Math.min(1, dt * 8);
+        }
+        player.mesh.rotation.y = player.charYaw;
       camera.position.set(player.pos.x + Math.sin(player.yaw) * 6.5, player.pos.y + 3.2, player.pos.z + Math.cos(player.yaw) * 6.5);
       camera.lookAt(player.pos.x, player.pos.y + 1.2, player.pos.z);
 
@@ -3563,9 +3606,9 @@
           const baseH = player.prone ? 0.85 : (player.crouching ? 1.52 : 2.02);
           const strideBounce = isMoving && player.onGround ? Math.abs(Math.sin(player.stride)) * (sprinting ? 0.24 : 0.15) : 0;
           const strideSway = isMoving && player.onGround ? Math.sin(player.stride) * (sprinting ? 0.11 : 0.065) : 0;
-          ud.sprite.scale.set(1.52, baseH * airBoost, 1);
+          ud.sprite.scale.set(1.0, (baseH / 2.02) * airBoost, 1);
           ud.sprite.position.y = (baseH * 0.49) + strideBounce;
-          if (emoteTimer > 0) { emoteTimer -= dt; ud.spriteMat.rotation = Math.sin(elapsedMatchSec * 16) * 0.28; ud.sprite.position.y = (baseH * 0.49) + Math.abs(Math.sin(elapsedMatchSec * 10)) * 0.35; } else { ud.spriteMat.rotation = !player.onGround ? -0.08 : strideSway; }
+          if (emoteTimer > 0) { emoteTimer -= dt; ud.sprite.rotation.z = Math.sin(elapsedMatchSec * 16) * 0.28; ud.sprite.position.y = (baseH * 0.49) + Math.abs(Math.sin(elapsedMatchSec * 10)) * 0.35; } else { ud.sprite.rotation.z = !player.onGround ? -0.08 : strideSway; ud.sprite.rotation.x = isMoving && player.onGround ? -0.14 : 0; }
           // Keep ground shadow planted on y=0 even when player jumps high!
           if (player.mesh.children[1]) player.mesh.children[1].position.y = 0.04 - player.pos.y;
         }
@@ -3993,7 +4036,7 @@
           endMatch(true, '');
         } else {
           raceRing.position.set(raceCheckpoints[raceIdx][0], 3.5, raceCheckpoints[raceIdx][1]);
-          showToast(`🏁 CHECKPOINT ${raceIdx}/${raceCheckpoints.length} CLEARED!`, 1800);
+          document.getElementById('race-cp-num').textContent = `${raceIdx + 1}/${raceCheckpoints.length}`; showToast(`🏁 CHECKPOINT ${raceIdx}/${raceCheckpoints.length} CLEARED!`, 1800);
         }
       }
     }
