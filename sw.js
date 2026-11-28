@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mahabattle-mahaindustries-v4';
+const CACHE_NAME = 'mahabattle-mahaindustries-v5';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -2083,18 +2083,88 @@
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
 
-    // Photorealistic Full-Body Real Human Soldier: 3D 360°-Turnable Mesh for Player, Crisp Sprite for distant Bots
-    let sprite, spriteMat;
+    // TRUE 360° ARTICULATED 3D HUMAN FOR PLAYER (Real Lifting Legs, Bending Knees, Swinging Arms, Zero Foot Circle!)
+    let sprite = null, spriteMat = null;
+    let leftHip = null, rightHip = null, leftKnee = null, rightKnee = null, leftArm = null, rightArm = null;
     if (cfg.isPlayer) {
-      spriteMat = new THREE.MeshBasicMaterial({
-        map: getRealTexture(key),
-        transparent: true,
-        alphaTest: 0.14,
-        side: THREE.DoubleSide
-      });
-      sprite = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 2.02), spriteMat);
-      sprite.position.set(0, 1.0, 0);
-      bodyPivot.add(sprite);
+      const outfitPalettes = {
+        aarav:  { shirt: 0x4b5842, vest: 0x2f3829, pants: 0x3b4035, helmet: true,  helmCol: 0x45503b },
+        ananya: { shirt: 0x1e2c3d, vest: 0x141c28, pants: 0x1e242d, helmet: false, helmCol: 0x1e293b },
+        zoya:   { shirt: 0x9b8262, vest: 0x6b563e, pants: 0x7c6950, helmet: false, helmCol: 0x78634a },
+        vikram: { shirt: 0x7f1d1d, vest: 0x1c1f24, pants: 0x22252a, helmet: false, helmCol: 0x262b30 },
+        meera:  { shirt: 0xdbe4ee, vest: 0x1e242b, pants: 0x24292f, helmet: false, helmCol: 0x334155 },
+        kabir:  { shirt: 0x2f343a, vest: 0x1a1e23, pants: 0x292d33, helmet: false, helmCol: 0x1f2937 },
+        riya:   { shirt: 0x5c1d2c, vest: 0x1f2226, pants: 0x1f2226, helmet: false, helmCol: 0x27272a },
+        rohan:  { shirt: 0x1a1d22, vest: 0xb48628, pants: 0x1d2026, helmet: false, helmCol: 0x27272a },
+        tara:   { shirt: 0x181b20, vest: 0xc2932e, pants: 0x1b1e24, helmet: false, helmCol: 0x27272a },
+        arjun:  { shirt: 0xd99e75, vest: 0x1c1f24, pants: 0x25282e, helmet: false, helmCol: 0x1c1f24 }
+      };
+      const pal = outfitPalettes[key] || outfitPalettes.aarav;
+      const skinM = new THREE.MeshStandardMaterial({ color: 0xdba37b, roughness: 0.65 });
+      const shirtM = new THREE.MeshStandardMaterial({ color: pal.shirt, roughness: 0.78 });
+      const vestM = new THREE.MeshStandardMaterial({ color: pal.vest, roughness: 0.65, metalness: 0.2 });
+      const pantsM = new THREE.MeshStandardMaterial({ color: pal.pants, roughness: 0.82 });
+      const bootM = new THREE.MeshStandardMaterial({ color: 0x181615, roughness: 0.7 });
+      const hairM = new THREE.MeshStandardMaterial({ color: 0x171210, roughness: 0.85 });
+
+      const buildLeg = (sideX) => {
+        const hip = new THREE.Group(); hip.position.set(sideX, 0.90, 0);
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.088, 0.44, 10), pantsM);
+        thigh.position.y = -0.22; thigh.castShadow = true; hip.add(thigh);
+        const knee = new THREE.Group(); knee.position.set(0, -0.44, 0);
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 8), bootM); knee.add(pad);
+        const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.068, 0.42, 10), pantsM);
+        shin.position.y = -0.21; shin.castShadow = true; knee.add(shin);
+        const boot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.14, 0.27), bootM);
+        boot.position.set(0, -0.41, -0.05); knee.add(boot);
+        hip.add(knee);
+        bodyPivot.add(hip);
+        return { hip, knee };
+      };
+      const L = buildLeg(-0.14), R = buildLeg(0.14);
+      leftHip = L.hip; leftKnee = L.knee; rightHip = R.hip; rightKnee = R.knee;
+
+      // Sculpted Torso, Tactical Plate Vest & Backpack
+      const torsoW = isGirl ? 0.38 : 0.46;
+      const pelvis = new THREE.Mesh(new THREE.BoxGeometry(torsoW * 0.92, 0.18, 0.24), pantsM); pelvis.position.y = 0.92; bodyPivot.add(pelvis);
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoW, 0.56, 0.25), shirtM); torso.position.y = 1.26; torso.castShadow = true; bodyPivot.add(torso);
+      const vest = new THREE.Mesh(new THREE.BoxGeometry(torsoW + 0.05, 0.44, 0.29), vestM); vest.position.y = 1.28; bodyPivot.add(vest);
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.40, 0.16), vestM); pack.position.set(0, 1.28, 0.21); bodyPivot.add(pack);
+
+      // Realistic 3D Head + Hair/Ponytail (Girls) or Helmet (Boys)
+      const headG = new THREE.Group(); headG.position.set(0, 1.72, 0);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.14, 8), skinM); neck.position.y = -0.14; headG.add(neck);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), skinM); head.scale.set(0.92, 1.06, 0.96); head.castShadow = true; headG.add(head);
+      const eyeM = new THREE.MeshBasicMaterial({ color: 0x111111 });
+      const eL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.018, 0.02), eyeM); eL.position.set(-0.05, 0.02, -0.145); headG.add(eL);
+      const eR = eL.clone(); eR.position.x = 0.05; headG.add(eR);
+      if (pal.helmet) {
+        const helm = new THREE.Mesh(new THREE.SphereGeometry(0.185, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), new THREE.MeshStandardMaterial({ color: pal.helmCol, roughness: 0.55 }));
+        helm.position.y = 0.03; headG.add(helm);
+      } else {
+        const hCap = new THREE.Mesh(new THREE.SphereGeometry(0.172, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), hairM);
+        hCap.position.y = 0.02; headG.add(hCap);
+        if (isGirl) {
+          const pony = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.36, 8), hairM);
+          pony.position.set(0, -0.06, 0.19); pony.rotation.x = 0.42; headG.add(pony);
+        }
+      }
+      bodyPivot.add(headG);
+
+      // Articulated Arms + Detailed 3D Rifle
+      const armR = isGirl ? 0.058 : 0.072;
+      leftArm = new THREE.Group(); leftArm.position.set(-(torsoW / 2 + 0.06), 1.48, 0);
+      const laM = new THREE.Mesh(new THREE.CylinderGeometry(armR, armR * 0.85, 0.52, 8), shirtM); laM.position.y = -0.24; leftArm.add(laM);
+      leftArm.rotation.x = 0.95; leftArm.rotation.z = -0.22; bodyPivot.add(leftArm);
+
+      rightArm = new THREE.Group(); rightArm.position.set(torsoW / 2 + 0.06, 1.48, 0);
+      const raM = new THREE.Mesh(new THREE.CylinderGeometry(armR, armR * 0.85, 0.52, 8), shirtM); raM.position.y = -0.24; rightArm.add(raM);
+      rightArm.rotation.x = 1.15; bodyPivot.add(rightArm);
+
+      const rifle = createGunMesh(cfg.weaponIdx || 0);
+      rifle.position.set(-0.04, -0.44, -0.14);
+      rifle.rotation.x = -1.15;
+      rightArm.add(rifle);
     } else {
       spriteMat = new THREE.SpriteMaterial({
         map: getRealTexture(key),
@@ -2107,15 +2177,6 @@
       sprite.position.set(0, 1.0, 0);
       bodyPivot.add(sprite);
     }
-
-    // Ground Contact Shadow under real boots
-    const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.46, 14),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false })
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = 0.04;
-    root.add(shadow);
 
 
     // Green Ally Tactical Diamond above squadmates
@@ -2153,7 +2214,7 @@
 
     // Keep compatible leg refs for stride bob animation
     const dummyLeg = { rotation: { x: 0 } };
-    root.userData = { bodyPivot, sprite, spriteMat, leftLeg: dummyLeg, rightLeg: dummyLeg, gunMount, gunMesh, chuteGroup, baseY: 1.0 };
+    root.userData = { bodyPivot, sprite, spriteMat, leftHip, rightHip, leftKnee, rightKnee, leftArm, rightArm, leftLeg: dummyLeg, rightLeg: dummyLeg, gunMount, gunMesh, chuteGroup, baseY: 1.0 };
     return root;
   }
 
@@ -2200,7 +2261,7 @@
       transparent: true,
       alphaTest: 0.08
     }));
-    planeSprite.scale.set(36, 20.5, 1);
+    planeSprite.scale.set(42, 23.6, 1);
     g.add(planeSprite);
 
     // Subtle glowing wingtip navigation beacons + engine contrails
@@ -3142,6 +3203,8 @@
 
     tdmBlueScore = 0; tdmRedScore = 0;
     zoneRadius = 195; planeProgress = 0;
+    const isBRDrop = (matchMode === 'classic' || matchMode === 'sniper' || matchMode === 'rush');
+    cargoPlane.visible = isBRDrop;
     cargoPlane.position.set(-180, 92, -95);
     cargoPlane.rotation.set(0, -Math.atan2(190, 360) - Math.PI / 2, 0);
 
@@ -3365,14 +3428,14 @@
 
     // Cargo Airplane
     cargoPlane.userData.props.forEach(p => { p.rotation.z += dt * 28; });
-    if (planeProgress < 1.35) {
+    if (cargoPlane.visible && planeProgress < 1.35) {
       planeProgress += dt * 0.045;
       cargoPlane.position.set(-180 + planeProgress * 360, 92, -95 + planeProgress * 190);
       if (gamePhase === 'PLANE') {
         sfx.playRotorPulse(true);
         player.pos.copy(cargoPlane.position);
-        camera.position.set(cargoPlane.position.x - 28, cargoPlane.position.y + 6, cargoPlane.position.z + 24);
-        camera.lookAt(cargoPlane.position.x, cargoPlane.position.y - 2, cargoPlane.position.z);
+        camera.position.set(cargoPlane.position.x - 42, cargoPlane.position.y + 8, cargoPlane.position.z + 38);
+        camera.lookAt(cargoPlane.position.x, cargoPlane.position.y, cargoPlane.position.z);
         if (planeProgress > 0.85) jumpFromPlane();
       }
     }
@@ -3421,7 +3484,7 @@
       player.pos.z += (fwdZ * moveFwd + rightZ * moveRight) * 18 * dt;
       player.pos.y -= 13.5 * dt;
       player.mesh.position.copy(player.pos);
-        if (len > 0.12) {
+        if (len > 0.12 && !mouseDownLeft && !player.ads) {
           // Turn character 360° to face exact movement direction!
           const moveWorldX = fwdX * moveFwd + rightX * moveRight;
           const moveWorldZ = fwdZ * moveFwd + rightZ * moveRight;
@@ -3608,20 +3671,43 @@
         player.mesh.position.copy(player.pos); player.mesh.rotation.y = player.yaw;
         const ud = player.mesh.userData;
         ud.bodyPivot.position.y = player.crouching ? -0.42 : 0;
-        if (ud.sprite) {
-          const isMoving = len > 0.1;
-          const airBoost = !player.onGround ? 1.08 : 1.0;
-          const baseH = player.prone ? 0.85 : (player.crouching ? 1.52 : 2.02);
-          const strideBounce = isMoving && player.onGround ? Math.abs(Math.sin(player.stride)) * (sprinting ? 0.24 : 0.15) : 0;
-          const strideSway = isMoving && player.onGround ? Math.sin(player.stride) * (sprinting ? 0.11 : 0.065) : 0;
-          ud.sprite.scale.set(1.0, (baseH / 2.02) * airBoost, 1);
-          ud.sprite.position.y = (baseH * 0.49) + strideBounce;
-          if (emoteTimer > 0) { emoteTimer -= dt; ud.sprite.rotation.z = Math.sin(elapsedMatchSec * 16) * 0.28; ud.sprite.position.y = (baseH * 0.49) + Math.abs(Math.sin(elapsedMatchSec * 10)) * 0.35; } else { ud.sprite.rotation.z = !player.onGround ? -0.08 : strideSway; ud.sprite.rotation.x = isMoving && player.onGround ? -0.14 : 0; }
-          // Keep ground shadow planted on y=0 even when player jumps high!
-          if (player.mesh.children[1]) player.mesh.children[1].position.y = 0.04 - player.pos.y;
+        const isMoving = len > 0.1;
+        if (ud.leftHip && ud.rightHip) {
+          // Real Human Walking / Running / Knee-Lift / Jumping / Crouching / Prone Animation!
+          if (player.prone) {
+            ud.bodyPivot.rotation.x = -Math.PI / 2 + 0.1;
+            ud.bodyPivot.position.y = 0.22;
+          } else {
+            ud.bodyPivot.rotation.x = isMoving && player.onGround ? (sprinting ? 0.16 : 0.08) : 0;
+            const bounce = isMoving && player.onGround ? Math.abs(Math.sin(player.stride)) * (sprinting ? 0.12 : 0.07) : 0;
+            ud.bodyPivot.position.y = (player.crouching ? -0.34 : 0) + bounce;
+          }
+          if (!player.onGround) {
+            // Mid-air real human jump pose (knees tucked!)
+            ud.leftHip.rotation.x = 0.65; ud.leftKnee.rotation.x = -0.95;
+            ud.rightHip.rotation.x = -0.35; ud.rightKnee.rotation.x = -0.65;
+          } else if (isMoving) {
+            const swingAmp = sprinting ? 0.92 : 0.62;
+            const s = Math.sin(player.stride);
+            ud.leftHip.rotation.x = s * swingAmp;
+            ud.rightHip.rotation.x = -s * swingAmp;
+            // Lift knees naturally when each leg swings forward/back!
+            ud.leftKnee.rotation.x = s > 0 ? -s * 0.95 : -0.15;
+            ud.rightKnee.rotation.x = s < 0 ? s * 0.95 : -0.15;
+            ud.leftArm.rotation.x = 0.85 - s * 0.35;
+          } else {
+            ud.leftHip.rotation.x *= 0.8; ud.rightHip.rotation.x *= 0.8;
+            ud.leftKnee.rotation.x = player.crouching ? -0.7 : ud.leftKnee.rotation.x * 0.8;
+            ud.rightKnee.rotation.x = player.crouching ? -0.7 : ud.rightKnee.rotation.x * 0.8;
+          }
+          if (emoteTimer > 0) {
+            emoteTimer -= dt;
+            player.mesh.rotation.y += dt * 9;
+            ud.bodyPivot.position.y = Math.abs(Math.sin(elapsedMatchSec * 10)) * 0.35;
+          }
         }
-        if (len > 0.1 && player.onGround) {
-          player.stride += dt * (sprinting ? 14.5 : 10);
+        if (isMoving && player.onGround) {
+          player.stride += dt * (sprinting ? 14 : 9.5);
         }
 
         const effScopeFov = gunsmith.optic === 8 ? 16 : (gunsmith.optic === 4 ? 26 : WEAPONS[player.weaponIdx].fovAds);
